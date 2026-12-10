@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>August Playbook</title>
+<style>
+html,body{height:100%;margin:0;background:#0a0a0c;color:#fff;font:16px/1.5 -apple-system,system-ui,"Helvetica Neue",sans-serif}
+main{min-height:100%;display:grid;place-items:center;padding:24px;box-sizing:border-box}
+form{width:min(360px,100%);padding:32px 28px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);box-sizing:border-box}
+h1{margin:0 0 6px;font-size:1.15rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800}
+p{margin:0 0 22px;color:#9a9ca4;font-size:.92rem}
+input{width:100%;box-sizing:border-box;padding:14px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#111115;color:#fff;font-size:1rem;outline:none}
+input:focus{border-color:#5b96ff}
+button{width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:#2f6bff;color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+button:active{transform:scale(.98)} button:disabled{opacity:.6}
+#err{min-height:1.4em;margin:12px 0 0;color:#ff8a8a;font-size:.88rem}
+</style></head><body><main><form id="f" autocomplete="off">
+<h1>August Playbook</h1><p>Enter the password to open it.</p>
+<label for="p" style="position:absolute;left:-9999px">Password</label>
+<input id="p" type="password" placeholder="Password" autofocus required>
+<button id="b" type="submit">Open</button><div id="err" role="alert"></div></form></main>
+<script>
+const S="2jwlZOeW005M0r6+piUOPw==",I="+LOuCmJVNbPCIsAn",N=600000;
+const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unlock(pw){
+  const ct=new Uint8Array(await (await fetch("data.bin")).arrayBuffer());
+  const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b(S),iterations:N,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b(I)},k,ct);
+  const h=new TextDecoder().decode(pt);
+  try{sessionStorage.setItem("apw",pw)}catch(e){}
+  document.open();document.write(h);document.close();
+}
+const f=document.getElementById("f"),e=document.getElementById("err"),bt=document.getElementById("b");
+f.addEventListener("submit",async ev=>{ev.preventDefault();e.textContent="";bt.disabled=true;bt.textContent="Opening…";
+  try{await unlock(document.getElementById("p").value)}catch(x){bt.disabled=false;bt.textContent="Open";e.textContent="That password did not work. Try again."}});
+try{const s=sessionStorage.getItem("apw");if(s)unlock(s).catch(()=>sessionStorage.removeItem("apw"))}catch(x){}
+</script></body></html>
